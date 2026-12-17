@@ -2,12 +2,25 @@
 (function () {
   'use strict';
 
+  var heroCleanup = null;
+
   function initHero() {
     var header = document.getElementById('page-header');
     var film = document.querySelector('.hero-video');
     if (!header || !film || !header.classList.contains('full_page')) return;
     if (film.getAttribute('data-hero-init') === '1') return;
     film.setAttribute('data-hero-init', '1');
+
+    if (heroCleanup) {
+      heroCleanup();
+      heroCleanup = null;
+    }
+
+    var cleanups = [];
+    function listen(target, type, fn, opts) {
+      target.addEventListener(type, fn, opts);
+      cleanups.push(function () { target.removeEventListener(type, fn, opts); });
+    }
 
     var stage = document.querySelector('.hero-stage');
     var inner = document.querySelector('.hero-stage-inner');
@@ -28,7 +41,7 @@
       film.classList.add('is-ready');
       if (!reduce && stage) stage.classList.add('is-live');
     }
-    film.addEventListener('playing', ready, { once: true });
+    listen(film, 'playing', ready, { once: true });
     if (film.readyState >= 2 && !film.paused) ready();
     if (reduce) film.pause();
 
@@ -66,12 +79,12 @@
       if (icon) icon.className = on ? 'fas fa-volume-high' : 'fas fa-volume-xmark';
     }
     if (sound) {
-      sound.addEventListener('click', function () { setSound(film.muted); });
+      listen(sound, 'click', function () { setSound(film.muted); });
     }
 
     /* ---------- 主按钮：重播并开启声音 ---------- */
     if (playBtn) {
-      playBtn.addEventListener('click', function () {
+      listen(playBtn, 'click', function () {
         film.currentTime = 0;
         setSound(true);
         var p = film.play();
@@ -96,17 +109,17 @@
       notes.setAttribute('aria-hidden', 'true');
     }
     if (openBtn && notes && scrim && closeBtn) {
-      openBtn.addEventListener('click', openNotes);
-      closeBtn.addEventListener('click', closeNotes);
-      scrim.addEventListener('click', closeNotes);
-      document.addEventListener('keydown', function (e) {
+      listen(openBtn, 'click', openNotes);
+      listen(closeBtn, 'click', closeNotes);
+      listen(scrim, 'click', closeNotes);
+      listen(document, 'keydown', function (e) {
         if (e.key === 'Escape') closeNotes();
       });
     }
 
     /* ---------- 指针视差 ---------- */
     if (!reduce && inner && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
-      window.addEventListener('pointermove', function (e) {
+      listen(window, 'pointermove', function (e) {
         var x = (e.clientX / window.innerWidth - 0.5);
         var y = (e.clientY / window.innerHeight - 0.5);
         inner.style.transform =
@@ -115,17 +128,18 @@
     }
 
     /* ---------- 切后台 / 滚出视口时暂停 ---------- */
-    document.addEventListener('visibilitychange', function () {
+    listen(document, 'visibilitychange', function () {
       if (document.hidden) {
         film.pause();
-      } else {
+      } else if (film.isConnected) {
         var p = film.play();
         if (p && p.catch) p.catch(function () {});
       }
     });
 
+    var videoObserver = null;
     if ('IntersectionObserver' in window) {
-      var videoObserver = new IntersectionObserver(function (entries) {
+      videoObserver = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) {
             var p = film.play();
@@ -137,6 +151,12 @@
       }, { threshold: 0 });
       videoObserver.observe(film);
     }
+
+    heroCleanup = function () {
+      cleanups.forEach(function (off) { off(); });
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (videoObserver) videoObserver.disconnect();
+    };
   }
 
   if (document.readyState === 'loading') {
@@ -145,7 +165,14 @@
     initHero();
   }
 
-  /* PJAX 返回首页时重新初始化 */
+  /* PJAX 离开时释放旧监听与观察器，返回首页时重新初始化 */
+  function destroyHero() {
+    if (heroCleanup) {
+      heroCleanup();
+      heroCleanup = null;
+    }
+  }
+  window.addEventListener('pjax:send', destroyHero);
   window.addEventListener('pjax:success', initHero);
   window.addEventListener('pjax:complete', initHero);
 })();

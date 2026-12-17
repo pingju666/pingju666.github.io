@@ -12,7 +12,7 @@
     '在Web开发中，JavaScript是一种解释型的高级编程语言。闭包是JavaScript的重要特性，它允许函数访问其外部函数作用域中的变量。Promise和async/await使异步编程更加优雅。',
     'Python以其简洁的语法和丰富的生态系统著称。列表推导式可以优雅地创建列表，装饰器可以在不修改原函数的情况下扩展功能，生成器则可以高效地处理大量数据的迭代。'
   ];
-  var currentText, startTime, timer, typed, errors, totalTyped, finished;
+  var currentText, startTime, timer, typed, errors, finished;
   function pickText() {
     currentText = texts[Math.floor(Math.random() * texts.length)];
     renderText();
@@ -34,7 +34,7 @@
   }
   function reset() {
     input.value = '';
-    startTime = null; typed = 0; errors = 0; totalTyped = 0; finished = false;
+    startTime = null; typed = 0; errors = 0; finished = false;
     clearInterval(timer);
     document.getElementById('type-wpm').textContent = '0';
     document.getElementById('type-accuracy').textContent = '100%';
@@ -54,10 +54,10 @@
       }, 1000);
     }
     var val = input.value;
-    totalTyped++;
     errors = 0;
     var chars = display.querySelectorAll('.type-char');
     for (var i = 0; i < chars.length; i++) {
+      chars[i].style.borderLeft = '';
       if (i < val.length) {
         if (val[i] === currentText[i]) {
           chars[i].style.background = 'rgba(91,140,133,0.2)';
@@ -80,7 +80,7 @@
       chars[val.length].style.borderLeft = '2px solid var(--primary-color)';
     }
     typed = val.length;
-    var accuracy = totalTyped > 0 ? Math.round((totalTyped-errors)/totalTyped*100) : 100;
+    var accuracy = typed > 0 ? Math.round((typed - errors) / typed * 100) : 100;
     document.getElementById('type-accuracy').textContent = accuracy+'%';
     var progress = document.getElementById('type-progress');
     if (progress) progress.style.width = Math.round(val.length/currentText.length*100)+'%';

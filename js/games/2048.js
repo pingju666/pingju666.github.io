@@ -46,16 +46,17 @@
   }
   function slide(row) {
     var arr = row.filter(function(v){return v;});
+    var merged = [];
     for (var i=0;i<arr.length-1;i++) {
       if (arr[i]===arr[i+1]) {
         arr[i]*=2;
         score+=arr[i];
-        lastMerged[i+'-'+0] = true;
+        merged.push(i);
         arr.splice(i+1,1);
       }
     }
     while (arr.length<SIZE) arr.push(0);
-    return arr;
+    return { row: arr, merged: merged };
   }
   function move(dir) {
     prevGrid = JSON.parse(JSON.stringify(grid));
@@ -66,8 +67,11 @@
       for (var i=0;i<SIZE;i++) {
         var row = grid[i].slice();
         if (dir==='right') row.reverse();
-        var before = row.slice();
-        row = slide(row);
+        var resRow = slide(row);
+        row = resRow.row;
+        resRow.merged.forEach(function(k) {
+          lastMerged[i + '-' + (dir === 'right' ? SIZE - 1 - k : k)] = true;
+        });
         if (dir==='right') row.reverse();
         if (row.join()!==grid[i].join()) moved = true;
         grid[i] = row;
@@ -77,7 +81,11 @@
         var col = [];
         for (var i=0;i<SIZE;i++) col.push(grid[i][j]);
         if (dir==='down') col.reverse();
-        col = slide(col);
+        var resCol = slide(col);
+        col = resCol.row;
+        resCol.merged.forEach(function(k) {
+          lastMerged[(dir === 'down' ? SIZE - 1 - k : k) + '-' + j] = true;
+        });
         if (dir==='down') col.reverse();
         for (var i=0;i<SIZE;i++) if (grid[i][j]!==col[i]) moved = true;
         for (var i=0;i<SIZE;i++) grid[i][j] = col[i];

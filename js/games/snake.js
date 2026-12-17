@@ -10,6 +10,7 @@
   document.getElementById('snake-high').textContent = highScore;
   particles = [];
   function reset() {
+    if (timer) { clearInterval(timer); timer = null; }
     snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
     dir = {x:1,y:0}; nextDir = {x:1,y:0};
     score = 0; speed = 150; running = false; paused = false; particles = [];
@@ -100,7 +101,9 @@
   function gameOver() {
     running = false;
     clearInterval(timer);
-    if (score > highScore) {
+    timer = null;
+    var isNewRecord = score > highScore && score > 0;
+    if (isNewRecord) {
       highScore = score;
       localStorage.setItem('snake_high', highScore);
       document.getElementById('snake-high').textContent = highScore;
@@ -114,7 +117,7 @@
     ctx.fillStyle = '#fff';
     ctx.font = '20px sans-serif';
     ctx.fillText('得分: '+score, canvas.width/2, canvas.height/2+15);
-    if (score >= highScore && score > 0) {
+    if (isNewRecord) {
       ctx.fillStyle = '#E2C288';
       ctx.font = '16px sans-serif';
       ctx.fillText('🎉 新纪录！', canvas.width/2, canvas.height/2+45);

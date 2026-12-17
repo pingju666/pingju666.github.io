@@ -4,8 +4,13 @@
   var board = document.getElementById('mem-board');
   if (!board) return;
   var emojis = ['🌸','🎋','🎐','🏮','🍵','🖌️','📜','🎭','🦋','🌙','⭐','🌊'];
-  var cards, flipped, matched, moves, timer, seconds, lock, pairs, difficulty, bestTime;
+  var cards, flipped, matched, moves, timer, seconds, lock, pairs, difficulty, bestTime, started;
   difficulty = 'easy';
+  function startTimer() {
+    if (started) return;
+    started = true;
+    timer = setInterval(function(){ seconds++; document.getElementById('mem-time').textContent = seconds+'s'; }, 1000);
+  }
   function getBestTime() {
     return parseInt(localStorage.getItem('memory_best_'+difficulty) || '9999');
   }
@@ -13,12 +18,12 @@
     var count = difficulty === 'easy' ? 8 : 12;
     var pool = emojis.slice(0, count);
     cards = pool.concat(pool).sort(function(){ return Math.random()-0.5; });
-    flipped = []; matched = 0; moves = 0; seconds = 0; lock = false; pairs = count;
+    flipped = []; matched = 0; moves = 0; seconds = 0; lock = false; pairs = count; started = false;
     document.getElementById('mem-moves').textContent = '0';
     document.getElementById('mem-time').textContent = '0s';
     document.getElementById('mem-pairs').textContent = '0/' + pairs;
     clearInterval(timer);
-    timer = setInterval(function(){ seconds++; document.getElementById('mem-time').textContent = seconds+'s'; }, 1000);
+    timer = null;
     render();
   }
   function render() {
@@ -55,6 +60,7 @@
   }
   function flipCard(i, card, inner) {
     if (lock || flipped.length >= 2 || flipped.some(function(f){return f.i===i;}) || card.classList.contains('matched')) return;
+    startTimer();
     card.classList.add('flipped');
     inner.style.transform = 'rotateY(180deg)';
     flipped.push({i:i, card:card, inner:inner});

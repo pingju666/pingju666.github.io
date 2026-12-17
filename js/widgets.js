@@ -1,14 +1,17 @@
-// 趣味组件集合 - 每日推荐 + 阅读统计 + 纪念日倒计时
+// 趣味组件集合 - 每日推荐 + 纪念日倒计时
 (function() {
   'use strict';
+
   // 每日随机推荐文章
   function initRandomArticle() {
     var aside = document.querySelector('#aside-content');
     if (!aside) return;
-    var articles = document.querySelectorAll('#recent-posts .recent-post-item a[href]');
+    var articles = document.querySelectorAll('#recent-posts .recent-post-item a.article-title');
     if (!articles.length) return;
     var links = [];
-    articles.forEach(function(a) { links.push({ href: a.getAttribute('href'), title: a.textContent.trim() }); });
+    articles.forEach(function(a) {
+      links.push({ href: a.getAttribute('href'), title: a.textContent.trim() });
+    });
     if (!links.length) return;
     var today = new Date().toDateString();
     var seed = 0;
@@ -17,31 +20,18 @@
     var card = document.createElement('div');
     card.className = 'card-widget widget-random';
     card.innerHTML = '<div class="item-headline"><i class="fas fa-dice"></i><span>每日推荐</span></div>' +
-      '<div class="random-content"><a href="' + pick.href + '">' + pick.title + '</a>' +
+      '<div class="random-content"><a href="' + pick.href + '"></a>' +
       '<p class="random-tip">今日缘分之作，点开看看吧~</p></div>';
+    card.querySelector('.random-content a').textContent = pick.title;
     aside.appendChild(card);
   }
-  // 阅读时间统计
-  function initReadStats() {
-    var content = document.querySelector('#post .article-content, #post .markdown-body, .article-container');
-    if (!content) return;
-    var text = content.textContent || '';
-    var charCount = text.replace(/\s/g, '').length;
-    var readTime = Math.max(1, Math.round(charCount / 500));
-    var meta = document.querySelector('.post-meta');
-    if (meta) {
-      var span = document.createElement('span');
-      span.className = 'read-stats';
-      span.innerHTML = ' <i class="fas fa-clock"></i> 约' + readTime + '分钟 ' + charCount + '字';
-      span.style.cssText = 'color:var(--text-muted);font-size:0.85em;margin-left:8px';
-      meta.appendChild(span);
-    }
-  }
+
   // 纪念日倒计时
   function initCountdown() {
     var aside = document.querySelector('#aside-content');
     if (!aside) return;
     var now = new Date();
+    now.setHours(0, 0, 0, 0);
     var year = now.getFullYear();
     // 固定公历节日（每年日期相同）
     var solarDates = [
@@ -71,7 +61,7 @@
     }
     var next = null;
     candidates.forEach(function (item) {
-      var diff = Math.ceil((item.date - now) / 86400000);
+      var diff = Math.round((item.date - now) / 86400000);
       if (diff >= 0 && (!next || diff < next.diff)) next = { name: item.name, diff: diff };
     });
     if (!next) return;
@@ -79,12 +69,23 @@
     card.className = 'card-widget widget-countdown';
     card.innerHTML = '<div class="item-headline"><i class="fas fa-calendar-alt"></i><span>倒计时</span></div>' +
       '<div class="countdown-content"><div class="countdown-number">' + next.diff + '</div>' +
-      '<div class="countdown-label">天后迎来' + next.name + '</div></div>';
+      '<div class="countdown-label">' + (next.diff === 0 ? '今天就是' : '天后迎来') + next.name + '</div></div>';
     aside.appendChild(card);
   }
-  document.addEventListener('DOMContentLoaded', function() {
+
+  function initWidgets() {
+    // 清理 PJAX 重入时可能残留的旧卡片，避免重复
+    document.querySelectorAll('.widget-random, .widget-countdown').forEach(function(el) {
+      el.remove();
+    });
     initRandomArticle();
-    initReadStats();
     initCountdown();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWidgets);
+  } else {
+    initWidgets();
+  }
+  window.addEventListener('pjax:complete', initWidgets);
 })();
