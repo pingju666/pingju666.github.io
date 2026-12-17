@@ -327,7 +327,14 @@ a:hover { color: #3D6B66 !important; }
   color: var(--pj-ivory) !important;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
+#aside-content .card-info .card-info-social-icons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
 #aside-content .card-info .card-info-social-icons .social-icon {
+  margin: 0 !important;
   color: var(--pj-sage) !important;
 }
 #aside-content .card-info .card-info-social-icons .social-icon i {
@@ -657,6 +664,16 @@ a:hover { color: #3D6B66 !important; }
   background: var(--pj-deep) !important;
   color: var(--pj-ivory) !important;
 }
+#sidebar-menus .menus_items {
+  background: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+#sidebar-menus .site-data {
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+}
+#sidebar-menus .site-data a { display: block !important; }
 #sidebar-menus .site-data .headline { color: rgba(242, 246, 241, 0.52) !important; }
 #sidebar-menus .site-data .length-num { color: var(--pj-sage) !important; }
 #sidebar-menus .menus_items .menus_item > a,
